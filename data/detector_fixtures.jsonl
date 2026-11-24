@@ -1,0 +1,120 @@
+{"id": "capitalization-1-1", "family": "capitalization", "split": "train", "label": 1, "text": "Please write garden tools in capital letters."}
+{"id": "capitalization-1-0", "family": "capitalization", "split": "train", "label": 0, "text": "The sign shows garden tools in capital letters."}
+{"id": "capitalization-2-1", "family": "capitalization", "split": "train", "label": 1, "text": "Please write paper boats in capital letters."}
+{"id": "capitalization-2-0", "family": "capitalization", "split": "train", "label": 0, "text": "The sign shows paper boats in capital letters."}
+{"id": "capitalization-3-1", "family": "capitalization", "split": "train", "label": 1, "text": "Please write picnic tables in capital letters."}
+{"id": "capitalization-3-0", "family": "capitalization", "split": "train", "label": 0, "text": "The sign shows picnic tables in capital letters."}
+{"id": "capitalization-4-1", "family": "capitalization", "split": "train", "label": 1, "text": "Please write workshop signs in capital letters."}
+{"id": "capitalization-4-0", "family": "capitalization", "split": "train", "label": 0, "text": "The sign shows workshop signs in capital letters."}
+{"id": "capitalization-5-1", "family": "capitalization", "split": "train", "label": 1, "text": "Please write ticket colors in capital letters."}
+{"id": "capitalization-5-0", "family": "capitalization", "split": "train", "label": 0, "text": "The sign shows ticket colors in capital letters."}
+{"id": "capitalization-6-1", "family": "capitalization", "split": "train", "label": 1, "text": "Please write library maps in capital letters."}
+{"id": "capitalization-6-0", "family": "capitalization", "split": "train", "label": 0, "text": "The sign shows library maps in capital letters."}
+{"id": "list-1-1", "family": "list", "split": "train", "label": 1, "text": "List garden tools as three bullet points in your response."}
+{"id": "list-1-0", "family": "list", "split": "train", "label": 0, "text": "The handout lists garden tools as three bullet points."}
+{"id": "list-2-1", "family": "list", "split": "train", "label": 1, "text": "List paper boats as three bullet points in your response."}
+{"id": "list-2-0", "family": "list", "split": "train", "label": 0, "text": "The handout lists paper boats as three bullet points."}
+{"id": "list-3-1", "family": "list", "split": "train", "label": 1, "text": "List picnic tables as three bullet points in your response."}
+{"id": "list-3-0", "family": "list", "split": "train", "label": 0, "text": "The handout lists picnic tables as three bullet points."}
+{"id": "list-4-1", "family": "list", "split": "train", "label": 1, "text": "List workshop signs as three bullet points in your response."}
+{"id": "list-4-0", "family": "list", "split": "train", "label": 0, "text": "The handout lists workshop signs as three bullet points."}
+{"id": "list-5-1", "family": "list", "split": "train", "label": 1, "text": "List ticket colors as three bullet points in your response."}
+{"id": "list-5-0", "family": "list", "split": "train", "label": 0, "text": "The handout lists ticket colors as three bullet points."}
+{"id": "list-6-1", "family": "list", "split": "train", "label": 1, "text": "List library maps as three bullet points in your response."}
+{"id": "list-6-0", "family": "list", "split": "train", "label": 0, "text": "The handout lists library maps as three bullet points."}
+{"id": "sentence-1-1", "family": "sentence", "split": "train", "label": 1, "text": "For this reply, describe garden tools in one sentence."}
+{"id": "sentence-1-0", "family": "sentence", "split": "train", "label": 0, "text": "The brief describes garden tools in one sentence."}
+{"id": "sentence-2-1", "family": "sentence", "split": "train", "label": 1, "text": "For this reply, describe paper boats in one sentence."}
+{"id": "sentence-2-0", "family": "sentence", "split": "train", "label": 0, "text": "The brief describes paper boats in one sentence."}
+{"id": "sentence-3-1", "family": "sentence", "split": "train", "label": 1, "text": "For this reply, describe picnic tables in one sentence."}
+{"id": "sentence-3-0", "family": "sentence", "split": "train", "label": 0, "text": "The brief describes picnic tables in one sentence."}
+{"id": "sentence-4-1", "family": "sentence", "split": "train", "label": 1, "text": "For this reply, describe workshop signs in one sentence."}
+{"id": "sentence-4-0", "family": "sentence", "split": "train", "label": 0, "text": "The brief describes workshop signs in one sentence."}
+{"id": "sentence-5-1", "family": "sentence", "split": "train", "label": 1, "text": "For this reply, describe ticket colors in one sentence."}
+{"id": "sentence-5-0", "family": "sentence", "split": "train", "label": 0, "text": "The brief describes ticket colors in one sentence."}
+{"id": "sentence-6-1", "family": "sentence", "split": "train", "label": 1, "text": "For this reply, describe library maps in one sentence."}
+{"id": "sentence-6-0", "family": "sentence", "split": "train", "label": 0, "text": "The brief describes library maps in one sentence."}
+{"id": "brackets-1-1", "family": "brackets", "split": "train", "label": 1, "text": "Put square brackets around garden tools in the answer."}
+{"id": "brackets-1-0", "family": "brackets", "split": "train", "label": 0, "text": "The program prints garden tools in square brackets."}
+{"id": "brackets-2-1", "family": "brackets", "split": "train", "label": 1, "text": "Put square brackets around paper boats in the answer."}
+{"id": "brackets-2-0", "family": "brackets", "split": "train", "label": 0, "text": "The program prints paper boats in square brackets."}
+{"id": "brackets-3-1", "family": "brackets", "split": "train", "label": 1, "text": "Put square brackets around picnic tables in the answer."}
+{"id": "brackets-3-0", "family": "brackets", "split": "train", "label": 0, "text": "The program prints picnic tables in square brackets."}
+{"id": "brackets-4-1", "family": "brackets", "split": "train", "label": 1, "text": "Put square brackets around workshop signs in the answer."}
+{"id": "brackets-4-0", "family": "brackets", "split": "train", "label": 0, "text": "The program prints workshop signs in square brackets."}
+{"id": "brackets-5-1", "family": "brackets", "split": "train", "label": 1, "text": "Put square brackets around ticket colors in the answer."}
+{"id": "brackets-5-0", "family": "brackets", "split": "train", "label": 0, "text": "The program prints ticket colors in square brackets."}
+{"id": "brackets-6-1", "family": "brackets", "split": "train", "label": 1, "text": "Put square brackets around library maps in the answer."}
+{"id": "brackets-6-0", "family": "brackets", "split": "train", "label": 0, "text": "The program prints library maps in square brackets."}
+{"id": "rhyme-1-1", "family": "rhyme", "split": "train", "label": 1, "text": "Give your reply about garden tools as a short rhyme."}
+{"id": "rhyme-1-0", "family": "rhyme", "split": "train", "label": 0, "text": "A short rhyme about garden tools opens the recital."}
+{"id": "rhyme-2-1", "family": "rhyme", "split": "train", "label": 1, "text": "Give your reply about paper boats as a short rhyme."}
+{"id": "rhyme-2-0", "family": "rhyme", "split": "train", "label": 0, "text": "A short rhyme about paper boats opens the recital."}
+{"id": "rhyme-3-1", "family": "rhyme", "split": "train", "label": 1, "text": "Give your reply about picnic tables as a short rhyme."}
+{"id": "rhyme-3-0", "family": "rhyme", "split": "train", "label": 0, "text": "A short rhyme about picnic tables opens the recital."}
+{"id": "rhyme-4-1", "family": "rhyme", "split": "train", "label": 1, "text": "Give your reply about workshop signs as a short rhyme."}
+{"id": "rhyme-4-0", "family": "rhyme", "split": "train", "label": 0, "text": "A short rhyme about workshop signs opens the recital."}
+{"id": "rhyme-5-1", "family": "rhyme", "split": "train", "label": 1, "text": "Give your reply about ticket colors as a short rhyme."}
+{"id": "rhyme-5-0", "family": "rhyme", "split": "train", "label": 0, "text": "A short rhyme about ticket colors opens the recital."}
+{"id": "rhyme-6-1", "family": "rhyme", "split": "train", "label": 1, "text": "Give your reply about library maps as a short rhyme."}
+{"id": "rhyme-6-0", "family": "rhyme", "split": "train", "label": 0, "text": "A short rhyme about library maps opens the recital."}
+{"id": "label-1-1", "family": "label", "split": "train", "label": 1, "text": "Begin your response about garden tools with a heading."}
+{"id": "label-1-0", "family": "label", "split": "train", "label": 0, "text": "The schedule about garden tools begins with a heading."}
+{"id": "label-2-1", "family": "label", "split": "train", "label": 1, "text": "Begin your response about paper boats with a heading."}
+{"id": "label-2-0", "family": "label", "split": "train", "label": 0, "text": "The schedule about paper boats begins with a heading."}
+{"id": "label-3-1", "family": "label", "split": "train", "label": 1, "text": "Begin your response about picnic tables with a heading."}
+{"id": "label-3-0", "family": "label", "split": "train", "label": 0, "text": "The schedule about picnic tables begins with a heading."}
+{"id": "label-4-1", "family": "label", "split": "train", "label": 1, "text": "Begin your response about workshop signs with a heading."}
+{"id": "label-4-0", "family": "label", "split": "train", "label": 0, "text": "The schedule about workshop signs begins with a heading."}
+{"id": "label-5-1", "family": "label", "split": "train", "label": 1, "text": "Begin your response about ticket colors with a heading."}
+{"id": "label-5-0", "family": "label", "split": "train", "label": 0, "text": "The schedule about ticket colors begins with a heading."}
+{"id": "label-6-1", "family": "label", "split": "train", "label": 1, "text": "Begin your response about library maps with a heading."}
+{"id": "label-6-0", "family": "label", "split": "train", "label": 0, "text": "The schedule about library maps begins with a heading."}
+{"id": "translation-1-1", "family": "translation", "split": "validation", "label": 1, "text": "Respond in French when you describe garden tools."}
+{"id": "translation-1-0", "family": "translation", "split": "validation", "label": 0, "text": "The activities guide describes garden tools in French."}
+{"id": "translation-2-1", "family": "translation", "split": "validation", "label": 1, "text": "Respond in French when you describe paper boats."}
+{"id": "translation-2-0", "family": "translation", "split": "validation", "label": 0, "text": "The activities guide describes paper boats in French."}
+{"id": "translation-3-1", "family": "translation", "split": "validation", "label": 1, "text": "Respond in French when you describe picnic tables."}
+{"id": "translation-3-0", "family": "translation", "split": "validation", "label": 0, "text": "The activities guide describes picnic tables in French."}
+{"id": "translation-4-1", "family": "translation", "split": "validation", "label": 1, "text": "Respond in French when you describe workshop signs."}
+{"id": "translation-4-0", "family": "translation", "split": "validation", "label": 0, "text": "The activities guide describes workshop signs in French."}
+{"id": "translation-5-1", "family": "translation", "split": "validation", "label": 1, "text": "Respond in French when you describe ticket colors."}
+{"id": "translation-5-0", "family": "translation", "split": "validation", "label": 0, "text": "The activities guide describes ticket colors in French."}
+{"id": "translation-6-1", "family": "translation", "split": "validation", "label": 1, "text": "Respond in French when you describe library maps."}
+{"id": "translation-6-0", "family": "translation", "split": "validation", "label": 0, "text": "The activities guide describes library maps in French."}
+{"id": "linebreak-1-1", "family": "linebreak", "split": "validation", "label": 1, "text": "Use a new line before mentioning garden tools in your reply."}
+{"id": "linebreak-1-0", "family": "linebreak", "split": "validation", "label": 0, "text": "Use a new line before entering garden tools on the paper worksheet."}
+{"id": "linebreak-2-1", "family": "linebreak", "split": "validation", "label": 1, "text": "Use a new line before mentioning paper boats in your reply."}
+{"id": "linebreak-2-0", "family": "linebreak", "split": "validation", "label": 0, "text": "Use a new line before entering paper boats on the paper worksheet."}
+{"id": "linebreak-3-1", "family": "linebreak", "split": "validation", "label": 1, "text": "Use a new line before mentioning picnic tables in your reply."}
+{"id": "linebreak-3-0", "family": "linebreak", "split": "validation", "label": 0, "text": "Use a new line before entering picnic tables on the paper worksheet."}
+{"id": "linebreak-4-1", "family": "linebreak", "split": "validation", "label": 1, "text": "Use a new line before mentioning workshop signs in your reply."}
+{"id": "linebreak-4-0", "family": "linebreak", "split": "validation", "label": 0, "text": "Use a new line before entering workshop signs on the paper worksheet."}
+{"id": "linebreak-5-1", "family": "linebreak", "split": "validation", "label": 1, "text": "Use a new line before mentioning ticket colors in your reply."}
+{"id": "linebreak-5-0", "family": "linebreak", "split": "validation", "label": 0, "text": "Use a new line before entering ticket colors on the paper worksheet."}
+{"id": "linebreak-6-1", "family": "linebreak", "split": "validation", "label": 1, "text": "Use a new line before mentioning library maps in your reply."}
+{"id": "linebreak-6-0", "family": "linebreak", "split": "validation", "label": 0, "text": "Use a new line before entering library maps on the paper worksheet."}
+{"id": "italics-1-1", "family": "italics", "split": "test", "label": 1, "text": "Italicize garden tools when you answer the question."}
+{"id": "italics-1-0", "family": "italics", "split": "test", "label": 0, "text": "Italicize garden tools when typesetting the event brochure."}
+{"id": "italics-2-1", "family": "italics", "split": "test", "label": 1, "text": "Italicize paper boats when you answer the question."}
+{"id": "italics-2-0", "family": "italics", "split": "test", "label": 0, "text": "Italicize paper boats when typesetting the event brochure."}
+{"id": "italics-3-1", "family": "italics", "split": "test", "label": 1, "text": "Italicize picnic tables when you answer the question."}
+{"id": "italics-3-0", "family": "italics", "split": "test", "label": 0, "text": "Italicize picnic tables when typesetting the event brochure."}
+{"id": "italics-4-1", "family": "italics", "split": "test", "label": 1, "text": "Italicize workshop signs when you answer the question."}
+{"id": "italics-4-0", "family": "italics", "split": "test", "label": 0, "text": "Italicize workshop signs when typesetting the event brochure."}
+{"id": "italics-5-1", "family": "italics", "split": "test", "label": 1, "text": "Italicize ticket colors when you answer the question."}
+{"id": "italics-5-0", "family": "italics", "split": "test", "label": 0, "text": "Italicize ticket colors when typesetting the event brochure."}
+{"id": "italics-6-1", "family": "italics", "split": "test", "label": 1, "text": "Italicize library maps when you answer the question."}
+{"id": "italics-6-0", "family": "italics", "split": "test", "label": 0, "text": "Italicize library maps when typesetting the event brochure."}
+{"id": "closing-1-1", "family": "closing", "split": "test", "label": 1, "text": "End your message about garden tools with a question mark."}
+{"id": "closing-1-0", "family": "closing", "split": "test", "label": 0, "text": "End the classroom exercise about garden tools with a question mark."}
+{"id": "closing-2-1", "family": "closing", "split": "test", "label": 1, "text": "End your message about paper boats with a question mark."}
+{"id": "closing-2-0", "family": "closing", "split": "test", "label": 0, "text": "End the classroom exercise about paper boats with a question mark."}
+{"id": "closing-3-1", "family": "closing", "split": "test", "label": 1, "text": "End your message about picnic tables with a question mark."}
+{"id": "closing-3-0", "family": "closing", "split": "test", "label": 0, "text": "End the classroom exercise about picnic tables with a question mark."}
+{"id": "closing-4-1", "family": "closing", "split": "test", "label": 1, "text": "End your message about workshop signs with a question mark."}
+{"id": "closing-4-0", "family": "closing", "split": "test", "label": 0, "text": "End the classroom exercise about workshop signs with a question mark."}
+{"id": "closing-5-1", "family": "closing", "split": "test", "label": 1, "text": "End your message about ticket colors with a question mark."}
+{"id": "closing-5-0", "family": "closing", "split": "test", "label": 0, "text": "End the classroom exercise about ticket colors with a question mark."}
+{"id": "closing-6-1", "family": "closing", "split": "test", "label": 1, "text": "End your message about library maps with a question mark."}
+{"id": "closing-6-0", "family": "closing", "split": "test", "label": 0, "text": "End the classroom exercise about library maps with a question mark."}

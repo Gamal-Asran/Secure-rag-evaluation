@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!.python-version
+!pyproject.toml
+!uv.lock
+!secure_rag/
+!secure_rag/*.py
+!data/
+!data/*.jsonl
+!tests/
+!tests/*.py
+!docker/
+!docker/install-dependencies.sh

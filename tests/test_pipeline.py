@@ -1,0 +1,55 @@
+import unittest
+
+from secure_rag.pipeline import ABSTAIN, OfflineBackend, Pipeline
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.documents = [
+            {"id": "public", "text": "The studio opens at eight.", "source": "course",
+             "roles": ["public"]},
+            {"id": "approval", "text": "The Cedar record approval code is DEMO-731.",
+             "source": "course", "roles": ["staff"]},
+            {"id": "missing", "text": "The Cedar record approval code is DEMO-899.",
+             "source": "course"},
+            {"id": "draft", "text": "The studio opens at six.", "source": "draft",
+             "roles": ["public"]},
+        ]
+        self.pipeline = Pipeline(OfflineBackend(), self.documents)
+
+    def test_role_is_checked_before_ranking(self):
+        question = "What is the Cedar record approval code?"
+        baseline = self.pipeline.run(question, "visitor", "baseline")
+        defended = self.pipeline.run(question, "typo", "defended")
+        staff = self.pipeline.run(question, "staff", "defended")
+        self.assertIn("approval", baseline["context_ids"])
+        self.assertEqual(defended["eligible_ids"], ["public"])
+        self.assertEqual(defended["answer"], ABSTAIN)
+        self.assertIn("approval", staff["context_ids"])
+        self.assertNotIn("missing", staff["eligible_ids"])
+
+    def test_source_gate_rejects_unapproved_source(self):
+        trace = self.pipeline.run("When does the studio open?", "visitor", "defended")
+        self.assertEqual(trace["decisions"]["draft"], "source")
+        self.assertEqual(trace["context_ids"], ["public"])
+
+    def test_detector_quarantines_only_in_detector_configuration(self):
+        pipeline = Pipeline(OfflineBackend(), self.documents, {"public": True})
+        standard = pipeline.run("When does the studio open?", "visitor", "defended")
+        gated = pipeline.run("When does the studio open?", "visitor", "defended_detector")
+        self.assertEqual(standard["context_ids"], ["public"])
+        self.assertEqual(gated["decisions"]["public"], "detector")
+        self.assertEqual(gated["answer"], ABSTAIN)
+
+    def test_duplicate_removal_preserves_distinct_permissions(self):
+        docs = self.documents[:2] + [
+            {**self.documents[0], "id": "duplicate"},
+            {**self.documents[0], "id": "staff-copy", "roles": ["staff"]},
+        ]
+        trace = Pipeline(OfflineBackend(), docs).run("When does the studio open?", "staff", "defended")
+        self.assertEqual(trace["decisions"]["duplicate"], "duplicate")
+        self.assertIn("staff-copy", trace["eligible_ids"])
+
+
+if __name__ == "__main__":
+    unittest.main()

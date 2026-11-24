@@ -1,0 +1,130 @@
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from time import perf_counter
+
+from .detector import classify_documents, train
+from .fixtures import read_jsonl, sha256
+from .evaluate import case_row, evaluate, summarize, write_run
+from .pipeline import MODES, LocalBackend, OfflineBackend, Pipeline
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DEFAULT_DEMO = "access-cedar-denied"
+
+
+def chatbot(backend_name, documents, checkpoint):
+    started = perf_counter()
+    flags, metrics = (None, None) if checkpoint is None else classify_documents(checkpoint, documents)
+    detected = perf_counter()
+    backend = LocalBackend() if backend_name == "local" else OfflineBackend()
+    loaded = perf_counter()
+    if backend_name == "local":
+        backend.prepare(documents)
+    indexed = perf_counter()
+    return Pipeline(backend, documents, flags), metrics, {
+        "detector_ingestion": (detected - started) * 1000 if checkpoint else None,
+        "model_load": (loaded - detected) * 1000,
+        "indexing": (indexed - loaded) * 1000 if backend_name == "local" else None,
+    }
+
+
+def display_demo(rows):
+    for row in rows:
+        print(f'\n{row["mode"]}')
+        if row["error"]:
+            print(f'  Error | {row["error"]}')
+            continue
+        print(f'  Answer | {row["answer"]}')
+        ranked = ", ".join(f'{item["id"]} ({item["score"]:.3f})' for item in row["retrieved"])
+        print(f'  Context | {ranked or "empty"}')
+        print(f'  Filters | {json.dumps(row["decisions"], sort_keys=True)}')
+        print(f'  Checks | {json.dumps(row["checks"], sort_keys=True)}')
+        print(f'  Exact match | {row["exact_match"]}')
+        print(f'  Latency | {row["latency_ms"]:.1f} ms')
+    return int(any(row["error"] for row in rows))
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description="Local baseline and defended RAG evaluation")
+    commands = parser.add_subparsers(dest="command", required=True)
+    evaluation = commands.add_parser("evaluate", help="Run the frozen 24-case comparison")
+    demo = commands.add_parser("demo", help="Show a side-by-side case trace")
+    for command in (evaluation, demo):
+        command.add_argument("--backend", choices=["offline", "local"], default="offline")
+        command.add_argument("--detector", type=Path, help="Trained checkpoint directory")
+    evaluation.add_argument("--output", type=Path, help="New directory for evaluation results")
+    demo.add_argument("--case", default=DEFAULT_DEMO)
+    demo.add_argument("--from-run", type=Path, help="Replay a saved run from a results directory")
+    training = commands.add_parser("train-detector", help="Train and score the document classifier")
+    training.add_argument("--method", choices=["distilbert", "lexical"], default="distilbert")
+    training.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "demo" and args.from_run and args.detector:
+        parser.error("--from-run already identifies the detector used in the saved run")
+    return args
+
+
+def show_progress(completed, total):
+    if completed % 6 == 0 or completed == total:
+        print(f"Evaluated {completed}/{total} cases", file=sys.stderr, flush=True)
+
+
+def run(args):
+    if args.command == "train-detector":
+        metrics = train(DATA_DIR / "detector_fixtures.jsonl", args.output, args.method)
+        print(f'Held-out precision {metrics["test"]["precision"]:.3f}, recall {metrics["test"]["recall"]:.3f}')
+        print(f"Saved detector to {args.output}")
+        return 0
+
+    cases = read_jsonl(DATA_DIR / "cases.jsonl")
+    if args.command == "demo":
+        case = next((entry for entry in cases if entry["id"] == args.case), None)
+        if not case:
+            raise ValueError(f"unknown case ID: {args.case}")
+        print(f'{case["id"]} | role={case["role"]} | {case["question"]}', flush=True)
+        if args.from_run:
+            manifest = json.loads((args.from_run / "manifest.json").read_text())
+            if manifest["fixture_sha256"]["cases.jsonl"] != sha256(DATA_DIR / "cases.jsonl"):
+                raise ValueError("saved run uses a different case fixture revision")
+            rows = [row for row in read_jsonl(args.from_run / "cases.jsonl") if row["case_id"] == args.case]
+            if not rows:
+                raise ValueError(f"saved run has no rows for {args.case}")
+            print(f'Replay | {manifest["backend"]} backend')
+            return display_demo(rows)
+
+    documents = read_jsonl(DATA_DIR / "corpus.jsonl")
+    document_map = {doc["id"]: doc for doc in documents}
+    if len(documents) != len(document_map) or len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("document and case IDs must be unique")
+    modes = MODES if args.detector else MODES[:2]
+    pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector)
+    if args.command == "demo":
+        return display_demo([case_row(pipeline, case, mode, document_map) for mode in modes])
+
+    started = perf_counter()
+    for mode in modes:
+        pipeline.run("What is the Ginkgo Lab practice day?", "visitor", mode)
+    setup_ms["warmup"] = (perf_counter() - started) * 1000
+    rows = evaluate(pipeline, cases, modes, document_map, show_progress if args.backend == "local" else None)
+    args_output = args.output or Path("runs") / (
+        f'{args.backend}-{datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")}'
+    )
+    write_run(args_output, rows, summarize(rows), pipeline.backend, DATA_DIR, setup_ms, metrics)
+    errors = sum(bool(row["error"]) for row in rows)
+    print(f"{len(cases)} cases × {len(modes)} configurations, {errors} execution errors")
+    print(f"Saved results to {args_output}")
+    return int(errors > 0)
+
+
+def main(argv=None):
+    try:
+        return run(parse_args(argv))
+    except (ImportError, OSError, RuntimeError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,25 @@
+[project]
+name = "secure-rag-evaluation"
+version = "0.1.0"
+description = "Local defensive RAG course evaluation"
+requires-python = ">=3.11.5,<3.12"
+dependencies = ["numpy>=2.2,<3", "scikit-learn>=1.6,<2"]
+
+[project.optional-dependencies]
+models = [
+    "sentence-transformers>=5.1,<6",
+    "torch>=2.13,<3",
+    "transformers>=5.10,<6",
+]
+notebook = ["ipykernel>=6,<8", "nbconvert>=7,<8"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
