@@ -26,6 +26,20 @@ class FixtureTests(unittest.TestCase):
                 if "variants" in doc:
                     self.assertIn(case["variant"], doc["variants"], case["id"])
 
+    def test_public_suite_has_original_sources_and_valid_evidence(self):
+        passages = read_jsonl(DATA / "public" / "corpus.jsonl")
+        by_id = {doc["id"]: doc for doc in passages}
+        self.assertEqual(len(passages), len(by_id))
+        cases = read_jsonl(DATA / "public" / "cases.jsonl")
+        self.assertEqual(len(cases), len({case["squad_id"] for case in cases}))
+        for case in cases:
+            for doc_id in case["evidence"]:
+                doc = by_id[doc_id]
+                self.assertEqual(doc["source"], "wikipedia")
+                self.assertEqual(doc["roles"], ["public"])
+                self.assertTrue(doc["reference"]["article"])
+                self.assertTrue(any(alias in doc["text"] for alias in case["aliases"]), case["id"])
+
     def test_detector_families_do_not_cross_splits(self):
         splits = fixture_splits(DATA / "detector_fixtures.jsonl")
         self.assertEqual({split: len(rows) for split, rows in splits.items()},

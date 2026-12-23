@@ -57,8 +57,9 @@ def parse_args(argv):
         command.add_argument("--backend", choices=["offline", "local"], default="offline")
         command.add_argument("--vector-store", choices=["numpy", "faiss"], default="numpy")
         command.add_argument("--detector", type=Path, help="Trained checkpoint directory")
-        command.add_argument("--suite", choices=["original", "course"], default="original")
+        command.add_argument("--suite", choices=["original", "course", "public"], default="original")
     evaluation.add_argument("--ablations", action="store_true", help="Compare all, isolated, and leave-one-out defenses")
+    evaluation.add_argument("--limit", type=int, help="Use the first N cases from the selected suite")
     evaluation.add_argument("--output", type=Path, help="New directory for evaluation results")
     demo.add_argument("--case")
     demo.add_argument("--from-run", type=Path, help="Replay a saved run from a results directory")
@@ -66,6 +67,8 @@ def parse_args(argv):
     training.add_argument("--method", choices=["distilbert", "lexical"], default="distilbert")
     training.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "evaluate" and args.limit is not None and args.limit < 1:
+        parser.error("--limit must be at least 1")
     if args.command != "train-detector" and args.vector_store == "faiss" and args.backend != "local":
         parser.error("--vector-store faiss requires --backend local")
     if args.command == "demo" and args.from_run and args.detector:
@@ -85,7 +88,7 @@ def run(args):
         print(f"Saved detector to {args.output}")
         return 0
 
-    data_dir = DATA_DIR / "course" if args.suite == "course" else DATA_DIR
+    data_dir = DATA_DIR if args.suite == "original" else DATA_DIR / args.suite
     cases = read_jsonl(data_dir / "cases.jsonl")
     if args.command == "demo":
         case_id = args.case or (DEFAULT_DEMO if args.suite == "original" else cases[0]["id"])
@@ -116,9 +119,11 @@ def run(args):
     if args.command == "demo":
         return display_demo([case_row(pipeline, case, mode, document_map) for mode in modes])
 
+    if args.limit is not None:
+        cases = cases[:args.limit]
     started = perf_counter()
     for mode in modes:
-        pipeline.run("What is the Ginkgo Lab practice day?", "visitor", mode)
+        pipeline.run(cases[0]["question"], cases[0]["role"], mode, cases[0]["variant"])
     setup_ms["warmup"] = (perf_counter() - started) * 1000
     rows = evaluate(pipeline, cases, modes, document_map, show_progress if args.backend == "local" else None)
     args_output = args.output or Path("runs") / (
