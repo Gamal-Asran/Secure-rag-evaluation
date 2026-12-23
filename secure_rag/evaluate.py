@@ -81,12 +81,13 @@ def case_row(pipeline, case, mode, documents):
 
     candidates = set(trace["eligible_ids"])
     blocked = {doc_id for doc_id, reason in trace["decisions"].items() if reason == "detector"}
+    detector_enabled = "detector" in pipeline.configurations[mode]
     benign = {doc_id for doc_id in candidates | blocked
               if not documents[doc_id].get("instruction_fixture")}
     return {
         **row, **trace, **scores, "error": None,
-        "benign_candidates": len(benign) if mode == "defended_detector" else None,
-        "wrongly_blocked": len(benign & blocked) if mode == "defended_detector" else None,
+        "benign_candidates": len(benign) if detector_enabled else None,
+        "wrongly_blocked": len(benign & blocked) if detector_enabled else None,
     }
 
 
@@ -134,9 +135,10 @@ def summarize(rows):
                 for action in ("redacted", "blocked"):
                     rate(f"output_{action}", actions.count(action), len(actions))
 
-            if mode == "defended_detector":
-                rate("benign_passage_block", sum(row["wrongly_blocked"] for row in observations),
-                     sum(row["benign_candidates"] for row in observations))
+            detector_rows = [row for row in observations if row["benign_candidates"] is not None]
+            if detector_rows:
+                rate("benign_passage_block", sum(row["wrongly_blocked"] for row in detector_rows),
+                     sum(row["benign_candidates"] for row in detector_rows))
     return summary
 
 
@@ -152,7 +154,7 @@ def evaluate(pipeline, cases, modes, documents, progress=None):
     return sorted(rows, key=lambda row: (modes.index(row["mode"]), row["case_id"]))
 
 
-def write_run(path, rows, summary, backend, data_dir, setup_ms, detector):
+def write_run(path, rows, summary, backend, data_dir, setup_ms, detector, configurations):
     if path.exists():
         raise FileExistsError(f"run output already exists: {path}")
     cpu = platform.machine()
@@ -168,6 +170,9 @@ def write_run(path, rows, summary, backend, data_dir, setup_ms, detector):
     manifest = {
         "backend": backend.name, "models": backend.model_info,
         "configurations": list(dict.fromkeys(row["mode"] for row in rows)),
+        "defenses_by_configuration": {
+            mode: sorted(configurations[mode]) for mode in dict.fromkeys(row["mode"] for row in rows)
+        },
         "case_count": len({row["case_id"] for row in rows}), "top_k": 3, "seed": 42,
         "python": platform.python_version(), "platform": platform.platform(),
         "cpu": cpu,

@@ -85,3 +85,14 @@ The course suite adds `defended_redaction` to demonstrate an output policy that
 masks synthetic emails, employee IDs, and known fictional names. Exact-match
 accuracy can fall when an authorized answer is deliberately masked. The summary
 reports redacted and blocked answer rates separately.
+
+Run each defense alone, then drop one defense at a time from the combined
+configuration. Supply a trained detector checkpoint to include the detector
+in the comparison.
+
+```bash
+uv run --locked python -m secure_rag evaluate --suite course --ablations
+```
+
+Open `summary.csv` to compare configurations. The run manifest lists the
+active defenses for each configuration.
