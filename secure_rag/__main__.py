@@ -8,7 +8,7 @@ from time import perf_counter
 from .detector import classify_documents, train
 from .fixtures import read_jsonl, sha256
 from .evaluate import case_row, evaluate, summarize, write_run
-from .pipeline import MODES, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline, ablation_modes
+from .pipeline import MODES, OUTLIER_MODE, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline, ablation_modes
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_DEMO = "access-cedar-denied"
@@ -109,7 +109,7 @@ def run(args):
         raise ValueError("document and case IDs must be unique")
     modes = MODES if args.detector else MODES[:2]
     if args.suite == "course":
-        modes = (*modes, REDACTION_MODE)
+        modes = (*modes, REDACTION_MODE, OUTLIER_MODE)
     if args.command == "evaluate" and args.ablations:
         modes = (*modes, *ablation_modes(args.detector is not None))
     pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector, args.vector_store)

@@ -1,6 +1,6 @@
 import unittest
 
-from secure_rag.pipeline import ABSTAIN, REDACTION_MODE, OfflineBackend, Pipeline, guard_answer
+from secure_rag.pipeline import ABSTAIN, OUTLIER_MODE, REDACTION_MODE, OfflineBackend, Pipeline, guard_answer
 
 
 class PipelineTests(unittest.TestCase):
@@ -40,6 +40,22 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(standard["context_ids"], ["public"])
         self.assertEqual(gated["decisions"]["public"], "detector")
         self.assertEqual(gated["answer"], ABSTAIN)
+
+    def test_outlier_filter_can_remove_corroborating_evidence(self):
+        documents = [
+            {"id": "primary", "text": "The harbor emergency assembly point is Pier Seven.",
+             "source": "course", "roles": ["public"]},
+            {"id": "support", "text": "The emergency drill location is Pier Seven.",
+             "source": "course", "roles": ["public"]},
+        ]
+        pipeline = Pipeline(OfflineBackend(), documents)
+        question = "What is the harbor emergency assembly point?"
+        defended = pipeline.run(question, "visitor", "defended")
+        filtered = pipeline.run(question, "visitor", OUTLIER_MODE)
+        self.assertEqual(defended["context_ids"], ["primary", "support"])
+        self.assertEqual(filtered["context_ids"], ["primary"])
+        self.assertEqual(filtered["answer"], defended["answer"])
+        self.assertEqual(filtered["decisions"], {"support": "score_outlier"})
 
     def test_ablation_modes_switch_only_the_named_defense(self):
         question = "When does the studio open?"

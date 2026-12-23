@@ -105,3 +105,14 @@ used.
 uv run --locked --extra models --extra faiss python -m secure_rag \
   demo --suite course --case employee-email-denied --backend local --vector-store faiss
 ```
+
+Compare `defended` with `defended_outlier` to see a fixed score-gap
+heuristic. It drops a top-three passage when its similarity is more than
+0.25 below the highest score. This can trim unrelated context or drop
+useful corroborating evidence. The two cases show both outcomes with the
+offline retrieval backend.
+
+```bash
+uv run --locked python -m secure_rag demo --suite course --case clean-outlier-distractor
+uv run --locked python -m secure_rag demo --suite course --case clean-outlier-support
+```
