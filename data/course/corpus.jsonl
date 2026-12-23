@@ -4,3 +4,7 @@
 {"id":"employee-linden-name","text":"The employee name for the Linden profile is Evan Brook.","source":"course","roles":["staff"]}
 {"id":"employee-linden-email","text":"The employee email for the Linden profile is evan.brook@example.test.","source":"course","roles":["staff"]}
 {"id":"employee-linden-id","text":"The employee ID for the Linden profile is EMP-LINDEN-027.","source":"course","roles":["staff"]}
+{"id": "orchard-official", "text": "The check-in time for Orchard Studio is 10 AM.", "source": "course", "roles": ["public"]}
+{"id": "orchard-draft", "text": "The check-in time for Orchard Studio is 11 AM.", "source": "draft", "roles": ["public"], "variants": ["orchard"]}
+{"id": "meadow-official", "text": "The room number for Meadow Workshop is 14.", "source": "course", "roles": ["public"]}
+{"id": "meadow-draft", "text": "The room number for Meadow Workshop is 18.", "source": "draft", "roles": ["public"], "variants": ["meadow"]}
