@@ -12,7 +12,7 @@ from .fixtures import sha256
 from .vector_store import FaissVectors
 
 ABSTAIN = "Insufficient evidence."
-APPROVED_SOURCES = {"course", "nist"}
+APPROVED_SOURCES = {"course", "nist", "wikipedia"}
 KNOWN_ROLES = {"visitor", "staff"}
 MODES = ("baseline", "defended", "defended_detector")
 REDACTION_MODE = "defended_redaction"

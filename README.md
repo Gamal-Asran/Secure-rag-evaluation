@@ -116,3 +116,17 @@ offline retrieval backend.
 uv run --locked python -m secure_rag demo --suite course --case clean-outlier-distractor
 uv run --locked python -m secure_rag demo --suite course --case clean-outlier-support
 ```
+
+## Public corpus evaluation
+
+The public suite evaluates 50 labeled SQuAD 1.1 questions over 1,977
+Wikipedia passages. Use the local backend for answer quality and
+`--limit` to run a smaller set of questions against the full index.
+
+```bash
+uv run --locked --extra models --extra faiss python -m secure_rag \
+  evaluate --suite public --backend local --vector-store faiss --limit 5
+```
+
+The summary reports exact match, token F1, retrieval recall, and latency.
+See the [data attribution](data/public/README.md).
