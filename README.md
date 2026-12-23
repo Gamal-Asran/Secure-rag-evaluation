@@ -96,3 +96,12 @@ uv run --locked python -m secure_rag evaluate --suite course --ablations
 
 Open `summary.csv` to compare configurations. The run manifest lists the
 active defenses for each configuration.
+
+Use the optional FAISS index with the local embedding backend. FAISS scores
+only the eligible vector rows, and the run manifest records which index you
+used.
+
+```bash
+uv run --locked --extra models --extra faiss python -m secure_rag \
+  demo --suite course --case employee-email-denied --backend local --vector-store faiss
+```

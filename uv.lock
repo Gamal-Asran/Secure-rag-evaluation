@@ -156,6 +156,19 @@ wheels = [
 ]
 
 [[package]]
+name = "faiss-cpu"
+version = "1.16.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "packaging" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/09/50/8575f870e9cda29e17a5a85bc7452d7541dff874c56e13c25eb07150e9cd/faiss_cpu-1.16.1-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:244e8e0a49a947387df07315d94be3d476f643daa00edcde723815ec8abec8a3", size = 20154857, upload-time = "2026-12-04T23:13:41.388Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/7e/f6140736973774759405a7a17b82a5d9304dd1717ac0fe4da6bf6e10d277/faiss_cpu-1.16.1-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:00238c9adeda231f46e7614aed94bfe5e5a95ac3bfea83ecb7dadc53b66ad94e", size = 20933324, upload-time = "2026-12-04T23:13:46.006Z" },
+]
+
+[[package]]
 name = "fastjsonschema"
 version = "2.22.3"
 source = { registry = "https://pypi.org/simple" }
@@ -844,6 +857,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+faiss = [
+    { name = "faiss-cpu" },
+]
 models = [
     { name = "sentence-transformers" },
     { name = "torch" },
@@ -856,6 +872,7 @@ notebook = [
 
 [package.metadata]
 requires-dist = [
+    { name = "faiss-cpu", marker = "extra == 'faiss'", specifier = ">=1.10,<2" },
     { name = "ipykernel", marker = "extra == 'notebook'", specifier = ">=6,<8" },
     { name = "nbconvert", marker = "extra == 'notebook'", specifier = ">=7,<8" },
     { name = "numpy", specifier = ">=2.2,<3" },
@@ -864,7 +881,7 @@ requires-dist = [
     { name = "torch", marker = "extra == 'models'", specifier = ">=2.13,<3", index = "https://download.pytorch.org/whl/cpu" },
     { name = "transformers", marker = "extra == 'models'", specifier = ">=5.10,<6" },
 ]
-provides-extras = ["models", "notebook"]
+provides-extras = ["faiss", "models", "notebook"]
 
 [[package]]
 name = "sentence-transformers"

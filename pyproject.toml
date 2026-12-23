@@ -6,6 +6,7 @@ requires-python = ">=3.11.5,<3.12"
 dependencies = ["numpy>=2.2,<3", "scikit-learn>=1.6,<2"]
 
 [project.optional-dependencies]
+faiss = ["faiss-cpu>=1.10,<2"]
 models = [
     "sentence-transformers>=5.1,<6",
     "torch>=2.13,<3",

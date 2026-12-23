@@ -167,6 +167,8 @@ def write_run(path, rows, summary, backend, data_dir, setup_ms, detector, config
         dependencies.extend(["torch", "transformers"])
     if backend.name == "local":
         dependencies.append("sentence-transformers")
+        if backend.model_info.get("vector_store") == "faiss":
+            dependencies.append("faiss-cpu")
     manifest = {
         "backend": backend.name, "models": backend.model_info,
         "configurations": list(dict.fromkeys(row["mode"] for row in rows)),
