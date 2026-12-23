@@ -168,7 +168,7 @@ def write_run(path, rows, summary, backend, data_dir, setup_ms, detector):
         "cpu": cpu,
         "runtime_versions": {name: version(name) for name in dependencies},
         "fixture_sha256": {name: sha256(data_dir / name) for name in ("corpus.jsonl", "cases.jsonl")},
-        "lock_sha256": sha256(data_dir.parent / "uv.lock"),
+        "lock_sha256": sha256(Path(__file__).resolve().parents[1] / "uv.lock"),
         "setup_ms": setup_ms, "detector": detector,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
