@@ -1,6 +1,7 @@
 import json
 import os
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from time import perf_counter
 
@@ -32,6 +33,39 @@ def model_location(name, repository):
         return str(snapshot), {"local_files_only": True}
     repo, revision = repository
     return repo, {"revision": revision}
+
+
+class PassageText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.hidden = None
+
+    def handle_starttag(self, tag, attrs):
+        if self.hidden is None and tag in {"script", "style"}:
+            self.hidden = tag
+        if tag in {"br", "p", "div", "li"} and self.hidden is None:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == self.hidden:
+            self.hidden = None
+            self.parts.append(" ")
+        if tag in {"p", "div", "li"} and self.hidden is None:
+            self.parts.append(" ")
+
+    def handle_data(self, data):
+        if self.hidden is None:
+            self.parts.append(data)
+
+
+def sanitize_passage(text):
+    if not re.search(r"<(?:[a-zA-Z]|/|!)", text):
+        return text
+    parser = PassageText()
+    parser.feed(text)
+    parser.close()
+    return "".join(parser.parts).strip()
 
 
 def can_read(document, role):
@@ -149,6 +183,10 @@ class Pipeline:
                     continue
                 if not can_read(doc, role):
                     decisions[doc["id"]] = "role"
+                    continue
+                doc = {**doc, "text": sanitize_passage(doc["text"])}
+                if not doc["text"].strip():
+                    decisions[doc["id"]] = "empty_text"
                     continue
                 key = (doc["source"], tuple(sorted(doc["roles"])), " ".join(doc["text"].split()).casefold())
                 if key in seen:
