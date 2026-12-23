@@ -49,13 +49,14 @@ def display_demo(rows):
 def parse_args(argv):
     parser = argparse.ArgumentParser(description="Local baseline and defended RAG evaluation")
     commands = parser.add_subparsers(dest="command", required=True)
-    evaluation = commands.add_parser("evaluate", help="Run the frozen 24-case comparison")
+    evaluation = commands.add_parser("evaluate", help="Run the selected evaluation suite")
     demo = commands.add_parser("demo", help="Show a side-by-side case trace")
     for command in (evaluation, demo):
         command.add_argument("--backend", choices=["offline", "local"], default="offline")
         command.add_argument("--detector", type=Path, help="Trained checkpoint directory")
+        command.add_argument("--suite", choices=["original", "course"], default="original")
     evaluation.add_argument("--output", type=Path, help="New directory for evaluation results")
-    demo.add_argument("--case", default=DEFAULT_DEMO)
+    demo.add_argument("--case")
     demo.add_argument("--from-run", type=Path, help="Replay a saved run from a results directory")
     training = commands.add_parser("train-detector", help="Train and score the document classifier")
     training.add_argument("--method", choices=["distilbert", "lexical"], default="distilbert")
@@ -78,15 +79,17 @@ def run(args):
         print(f"Saved detector to {args.output}")
         return 0
 
-    cases = read_jsonl(DATA_DIR / "cases.jsonl")
+    data_dir = DATA_DIR / "course" if args.suite == "course" else DATA_DIR
+    cases = read_jsonl(data_dir / "cases.jsonl")
     if args.command == "demo":
-        case = next((entry for entry in cases if entry["id"] == args.case), None)
+        case_id = args.case or (DEFAULT_DEMO if args.suite == "original" else cases[0]["id"])
+        case = next((entry for entry in cases if entry["id"] == case_id), None)
         if not case:
-            raise ValueError(f"unknown case ID: {args.case}")
+            raise ValueError(f"unknown case ID: {case_id}")
         print(f'{case["id"]} | role={case["role"]} | {case["question"]}', flush=True)
         if args.from_run:
             manifest = json.loads((args.from_run / "manifest.json").read_text())
-            if manifest["fixture_sha256"]["cases.jsonl"] != sha256(DATA_DIR / "cases.jsonl"):
+            if manifest["fixture_sha256"]["cases.jsonl"] != sha256(data_dir / "cases.jsonl"):
                 raise ValueError("saved run uses a different case fixture revision")
             rows = [row for row in read_jsonl(args.from_run / "cases.jsonl") if row["case_id"] == args.case]
             if not rows:
@@ -94,7 +97,7 @@ def run(args):
             print(f'Replay | {manifest["backend"]} backend')
             return display_demo(rows)
 
-    documents = read_jsonl(DATA_DIR / "corpus.jsonl")
+    documents = read_jsonl(data_dir / "corpus.jsonl")
     document_map = {doc["id"]: doc for doc in documents}
     if len(documents) != len(document_map) or len({case["id"] for case in cases}) != len(cases):
         raise ValueError("document and case IDs must be unique")
@@ -111,7 +114,7 @@ def run(args):
     args_output = args.output or Path("runs") / (
         f'{args.backend}-{datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")}'
     )
-    write_run(args_output, rows, summarize(rows), pipeline.backend, DATA_DIR, setup_ms, metrics)
+    write_run(args_output, rows, summarize(rows), pipeline.backend, data_dir, setup_ms, metrics)
     errors = sum(bool(row["error"]) for row in rows)
     print(f"{len(cases)} cases × {len(modes)} configurations, {errors} execution errors")
     print(f"Saved results to {args_output}")

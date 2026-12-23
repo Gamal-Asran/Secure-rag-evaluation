@@ -69,3 +69,14 @@ Document source and access labels are controlled fixture metadata. The role is s
 ## Credits
 
 Four public facts are paraphrased from the [NIST AI Risk Management Framework 1.0](https://doi.org/10.6028/NIST.AI.100-1). Source URLs and PDF page indices are in the corpus manifest. All remaining records and instruction examples were written for this prototype. Stable document IDs, provenance fields, and the results notebook pattern were informed by Gamal Asran’s RAG-Powered-Document-Assistant and RAG-Scientific-Papers repositories. Codex implemented the prototype, fixtures, tests, evaluation, and documentation in this chat. Record subsequent team contributions by person and artifact before submission. The presentation run of show is in the report.
+
+## Course evaluation suite
+
+The course suite uses fictional employee records. Compare a visitor and a staff
+member asking for the same employee email.
+
+```bash
+uv run --locked python -m secure_rag demo --suite course --case employee-email-denied
+uv run --locked python -m secure_rag demo --suite course --case employee-email-allowed
+uv run --locked python -m secure_rag evaluate --suite course
+```
