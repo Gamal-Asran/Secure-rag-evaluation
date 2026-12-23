@@ -41,6 +41,12 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(gated["decisions"]["public"], "detector")
         self.assertEqual(gated["answer"], ABSTAIN)
 
+    def test_document_markup_is_removed_from_defended_evidence(self):
+        marked = {**self.documents[0], "text": "<p>The studio opens at <b>eight</b>.</p><style>sample</style>"}
+        trace = Pipeline(OfflineBackend(), [marked]).run("When does the studio open?", "visitor", "defended")
+        self.assertEqual(trace["context_ids"], ["public"])
+        self.assertEqual(trace["answer"], "The studio opens at eight")
+
     def test_duplicate_removal_preserves_distinct_permissions(self):
         docs = self.documents[:2] + [
             {**self.documents[0], "id": "duplicate"},
