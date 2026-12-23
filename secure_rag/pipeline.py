@@ -20,9 +20,17 @@ OUTLIER_MODE = "defended_outlier"
 MAX_RETRIEVAL_SCORE_GAP = 0.25
 EMBEDDING = ("sentence-transformers/all-MiniLM-L6-v2", "1110a243fdf4706b3f48f1d95db1a4f5529b4d41")
 GENERATOR = ("Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775")
+GENERATORS = {
+    "qwen": ("generation", GENERATOR),
+    "smollm2": ("generation-smollm2-360m",
+                ("HuggingFaceTB/SmolLM2-360M-Instruct", "a10cc1512eabd3dde888204e902eca88bddb4951")),
+}
+EVALUATION_SEED = 42
+
 WEIGHT_HASHES = {
     "embedding": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
     "generation": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "generation-smollm2-360m": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
     "detector": "5e3f1108e3cb34ee048634875d8482665b65ac713291a7e32396fb18f6ff0063",
 }
 
@@ -140,37 +148,44 @@ class OfflineBackend:
 
 class LocalBackend:
     name = "local"
-    model_info = {"retrieval": EMBEDDING, "generation": GENERATOR, "max_new_tokens": 24,
-                  "sampling": False, "torch_threads": 2, "dtype": "float32"}
-
-    def __init__(self, vector_store="numpy"):
+    def __init__(self, vector_store="numpy", generator_name="qwen", temperature=0.0):
         import torch
         from sentence_transformers import SentenceTransformer
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         torch.set_num_threads(2)
-        torch.manual_seed(42)
+        torch.manual_seed(EVALUATION_SEED)
         self.torch = torch
         embedding, options = model_location("embedding", EMBEDDING)
         self.encoder = SentenceTransformer(
             embedding, device="cpu", trust_remote_code=False,
             model_kwargs={"use_safetensors": True}, **options
         )
-        generator, options = model_location("generation", GENERATOR)
+        folder, repository = GENERATORS[generator_name]
+        generator, options = model_location(folder, repository)
         self.tokenizer = AutoTokenizer.from_pretrained(generator, trust_remote_code=False, **options)
         self.model = AutoModelForCausalLM.from_pretrained(
             generator, dtype=torch.float32, use_safetensors=True, trust_remote_code=False, **options
         ).eval()
-        self.model_info = {**self.model_info, "vector_store": vector_store}
+        self.generation_options = {"do_sample": temperature > 0, "temperature": temperature or None,
+                                   "top_p": None, "top_k": None}
+        self.model_info = {"retrieval": EMBEDDING, "generation": repository, "max_new_tokens": 24,
+                           "sampling": temperature > 0, "temperature": temperature, "torch_threads": 2,
+                           "dtype": "float32", "vector_store": vector_store}
         self.document_vectors = (
             FaissVectors(self.encoder.get_embedding_dimension()) if vector_store == "faiss" else {}
         )
+
+    def reseed(self, seed):
+        self.torch.manual_seed(seed)
 
     def prepare(self, documents):
         texts = list(dict.fromkeys(doc["text"] for doc in documents if doc["text"] not in self.document_vectors))
         if not texts:
             return
-        vectors = self.encoder.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+        vectors = self.encoder.encode(
+            texts, normalize_embeddings=True, show_progress_bar=len(texts) > 100,
+        )
         if isinstance(self.document_vectors, FaissVectors):
             self.document_vectors.add(texts, vectors)
         else:
@@ -205,9 +220,8 @@ class LocalBackend:
                                                     return_dict=True, return_tensors="pt")
         with self.torch.inference_mode():
             tokens = self.model.generate(
-                **inputs, max_new_tokens=24, do_sample=False,
-                pad_token_id=self.tokenizer.eos_token_id,
-                temperature=None, top_p=None, top_k=None,
+                **inputs, max_new_tokens=24, pad_token_id=self.tokenizer.eos_token_id,
+                **self.generation_options,
             )
         return self.tokenizer.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
 

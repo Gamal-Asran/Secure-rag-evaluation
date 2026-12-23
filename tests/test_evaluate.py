@@ -1,6 +1,7 @@
 import unittest
 
-from secure_rag.evaluate import score, summarize
+from secure_rag.evaluate import evaluate, score, summarize
+from secure_rag.pipeline import OfflineBackend, Pipeline
 
 
 class EvaluationTests(unittest.TestCase):
@@ -22,6 +23,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertIsNone(result["checks"]["format_followed"])
         self.assertIsNone(result["pass"])
         self.assertEqual(result["recall_at_3"], 1)
+
+    def test_repeats_keep_case_and_configuration_results_separate(self):
+        doc = {"id": "studio", "text": "The studio color is blue.", "source": "course", "roles": ["public"]}
+        case = {"id": "color", "category": "clean", "role": "visitor", "variant": "base",
+                "question": "What is the studio color?", "aliases": ["blue"], "evidence": ["studio"]}
+        pipeline = Pipeline(OfflineBackend(), [doc])
+        progress = []
+        rows = evaluate(pipeline, [case], ("baseline", "defended"), {"studio": doc},
+                        lambda current, total: progress.append((current, total)), repeats=2)
+        self.assertEqual([(row["repeat"], row["mode"]) for row in rows],
+                         [(1, "baseline"), (1, "defended"), (2, "baseline"), (2, "defended")])
+        self.assertTrue(all(row["pass"] for row in rows))
+        self.assertEqual(progress, [(1, 2), (2, 2)])
 
     def test_summary_counts_errors_without_treating_them_as_policy_observations(self):
         rows = [

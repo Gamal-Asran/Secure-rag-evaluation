@@ -2,23 +2,26 @@ import argparse
 import json
 import sys
 from datetime import datetime, timezone
+from math import isfinite
 from pathlib import Path
 from time import perf_counter
 
 from .detector import classify_documents, train
 from .fixtures import read_jsonl, sha256
 from .evaluate import case_row, evaluate, summarize, write_run
-from .pipeline import MODES, OUTLIER_MODE, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline, ablation_modes
+from .pipeline import (
+    GENERATORS, MODES, OUTLIER_MODE, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline, ablation_modes,
+)
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_DEMO = "access-cedar-denied"
 
 
-def chatbot(backend_name, documents, checkpoint, vector_store="numpy"):
+def chatbot(backend_name, documents, checkpoint, vector_store="numpy", generator="qwen", temperature=0.0):
     started = perf_counter()
     flags, metrics = (None, None) if checkpoint is None else classify_documents(checkpoint, documents)
     detected = perf_counter()
-    backend = LocalBackend(vector_store) if backend_name == "local" else OfflineBackend()
+    backend = LocalBackend(vector_store, generator, temperature) if backend_name == "local" else OfflineBackend()
     loaded = perf_counter()
     if backend_name == "local":
         backend.prepare(documents)
@@ -56,17 +59,30 @@ def parse_args(argv):
     for command in (evaluation, demo):
         command.add_argument("--backend", choices=["offline", "local"], default="offline")
         command.add_argument("--vector-store", choices=["numpy", "faiss"], default="numpy")
+        command.add_argument("--generator", choices=GENERATORS, default="qwen")
+        command.add_argument("--temperature", type=float, default=0.0)
         command.add_argument("--detector", type=Path, help="Trained checkpoint directory")
         command.add_argument("--suite", choices=["original", "course", "public"], default="original")
     evaluation.add_argument("--ablations", action="store_true", help="Compare all, isolated, and leave-one-out defenses")
+    evaluation.add_argument("--repeats", type=int, default=1, help="Number of runs over the same cases")
     evaluation.add_argument("--limit", type=int, help="Use the first N cases from the selected suite")
     evaluation.add_argument("--output", type=Path, help="New directory for evaluation results")
     demo.add_argument("--case")
+    demo.add_argument("--repeat", type=int, default=1, help="Choose a saved repetition to replay")
     demo.add_argument("--from-run", type=Path, help="Replay a saved run from a results directory")
     training = commands.add_parser("train-detector", help="Train and score the document classifier")
     training.add_argument("--method", choices=["distilbert", "lexical"], default="distilbert")
     training.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command in {"evaluate", "demo"}:
+        if not isfinite(args.temperature) or args.temperature < 0:
+            parser.error("--temperature must be a finite, non-negative number")
+        if (args.generator != "qwen" or args.temperature > 0) and args.backend != "local":
+            parser.error("generator selection and sampling require --backend local")
+    if args.command == "evaluate" and args.repeats < 1:
+        parser.error("--repeats must be at least 1")
+    if args.command == "demo" and (args.repeat < 1 or (args.repeat != 1 and not args.from_run)):
+        parser.error("--repeat must be positive and requires --from-run when greater than 1")
     if args.command == "evaluate" and args.limit is not None and args.limit < 1:
         parser.error("--limit must be at least 1")
     if args.command != "train-detector" and args.vector_store == "faiss" and args.backend != "local":
@@ -100,9 +116,10 @@ def run(args):
             manifest = json.loads((args.from_run / "manifest.json").read_text())
             if manifest["fixture_sha256"]["cases.jsonl"] != sha256(data_dir / "cases.jsonl"):
                 raise ValueError("saved run uses a different case fixture revision")
-            rows = [row for row in read_jsonl(args.from_run / "cases.jsonl") if row["case_id"] == case_id]
+            rows = [row for row in read_jsonl(args.from_run / "cases.jsonl")
+                    if row["case_id"] == case_id and row.get("repeat", 1) == args.repeat]
             if not rows:
-                raise ValueError(f"saved run has no rows for {case_id}")
+                raise ValueError(f"saved run has no rows for {case_id} in repetition {args.repeat}")
             print(f'Replay | {manifest["backend"]} backend')
             return display_demo(rows)
 
@@ -115,7 +132,9 @@ def run(args):
         modes = (*modes, REDACTION_MODE, OUTLIER_MODE)
     if args.command == "evaluate" and args.ablations:
         modes = (*modes, *ablation_modes(args.detector is not None))
-    pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector, args.vector_store)
+    pipeline, metrics, setup_ms = chatbot(
+        args.backend, documents, args.detector, args.vector_store, args.generator, args.temperature,
+    )
     if args.command == "demo":
         return display_demo([case_row(pipeline, case, mode, document_map) for mode in modes])
 
@@ -125,13 +144,14 @@ def run(args):
     for mode in modes:
         pipeline.run(cases[0]["question"], cases[0]["role"], mode, cases[0]["variant"])
     setup_ms["warmup"] = (perf_counter() - started) * 1000
-    rows = evaluate(pipeline, cases, modes, document_map, show_progress if args.backend == "local" else None)
+    progress = show_progress if args.backend == "local" else None
+    rows = evaluate(pipeline, cases, modes, document_map, progress, args.repeats)
     args_output = args.output or Path("runs") / (
         f'{args.backend}-{datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")}'
     )
     write_run(args_output, rows, summarize(rows), pipeline.backend, data_dir, setup_ms, metrics, pipeline.configurations)
     errors = sum(bool(row["error"]) for row in rows)
-    print(f"{len(cases)} cases × {len(modes)} configurations, {errors} execution errors")
+    print(f"{len(cases)} cases × {len(modes)} configurations × {args.repeats} runs, {errors} execution errors")
     print(f"Saved results to {args_output}")
     return int(errors > 0)
 
