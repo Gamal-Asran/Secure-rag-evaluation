@@ -14,11 +14,11 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_DEMO = "access-cedar-denied"
 
 
-def chatbot(backend_name, documents, checkpoint):
+def chatbot(backend_name, documents, checkpoint, vector_store="numpy"):
     started = perf_counter()
     flags, metrics = (None, None) if checkpoint is None else classify_documents(checkpoint, documents)
     detected = perf_counter()
-    backend = LocalBackend() if backend_name == "local" else OfflineBackend()
+    backend = LocalBackend(vector_store) if backend_name == "local" else OfflineBackend()
     loaded = perf_counter()
     if backend_name == "local":
         backend.prepare(documents)
@@ -55,6 +55,7 @@ def parse_args(argv):
     demo = commands.add_parser("demo", help="Show a side-by-side case trace")
     for command in (evaluation, demo):
         command.add_argument("--backend", choices=["offline", "local"], default="offline")
+        command.add_argument("--vector-store", choices=["numpy", "faiss"], default="numpy")
         command.add_argument("--detector", type=Path, help="Trained checkpoint directory")
         command.add_argument("--suite", choices=["original", "course"], default="original")
     evaluation.add_argument("--ablations", action="store_true", help="Compare all, isolated, and leave-one-out defenses")
@@ -65,6 +66,8 @@ def parse_args(argv):
     training.add_argument("--method", choices=["distilbert", "lexical"], default="distilbert")
     training.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command != "train-detector" and args.vector_store == "faiss" and args.backend != "local":
+        parser.error("--vector-store faiss requires --backend local")
     if args.command == "demo" and args.from_run and args.detector:
         parser.error("--from-run already identifies the detector used in the saved run")
     return args
@@ -109,7 +112,7 @@ def run(args):
         modes = (*modes, REDACTION_MODE)
     if args.command == "evaluate" and args.ablations:
         modes = (*modes, *ablation_modes(args.detector is not None))
-    pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector)
+    pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector, args.vector_store)
     if args.command == "demo":
         return display_demo([case_row(pipeline, case, mode, document_map) for mode in modes])
 

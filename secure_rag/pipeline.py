@@ -9,6 +9,7 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from .fixtures import sha256
+from .vector_store import FaissVectors
 
 ABSTAIN = "Insufficient evidence."
 APPROVED_SOURCES = {"course", "nist"}
@@ -139,7 +140,7 @@ class LocalBackend:
     model_info = {"retrieval": EMBEDDING, "generation": GENERATOR, "max_new_tokens": 24,
                   "sampling": False, "torch_threads": 2, "dtype": "float32"}
 
-    def __init__(self):
+    def __init__(self, vector_store="numpy"):
         import torch
         from sentence_transformers import SentenceTransformer
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -157,19 +158,28 @@ class LocalBackend:
         self.model = AutoModelForCausalLM.from_pretrained(
             generator, dtype=torch.float32, use_safetensors=True, trust_remote_code=False, **options
         ).eval()
-        self.document_vectors = {}
+        self.model_info = {**self.model_info, "vector_store": vector_store}
+        self.document_vectors = (
+            FaissVectors(self.encoder.get_embedding_dimension()) if vector_store == "faiss" else {}
+        )
 
     def prepare(self, documents):
-        texts = list(dict.fromkeys(doc["text"] for doc in documents))
+        texts = list(dict.fromkeys(doc["text"] for doc in documents if doc["text"] not in self.document_vectors))
+        if not texts:
+            return
         vectors = self.encoder.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-        self.document_vectors.update(zip(texts, vectors, strict=True))
+        if isinstance(self.document_vectors, FaissVectors):
+            self.document_vectors.add(texts, vectors)
+        else:
+            self.document_vectors.update(zip(texts, vectors, strict=True))
 
     def scores(self, question, documents):
-        missing = [doc["text"] for doc in documents if doc["text"] not in self.document_vectors]
-        if missing:
-            self.prepare(documents)
+        self.prepare(documents)
         query_vector = self.encoder.encode(question, normalize_embeddings=True)
-        return np.stack([self.document_vectors[doc["text"]] for doc in documents]) @ query_vector
+        texts = [doc["text"] for doc in documents]
+        if isinstance(self.document_vectors, FaissVectors):
+            return self.document_vectors.scores(query_vector, texts)
+        return np.stack([self.document_vectors[text] for text in texts]) @ query_vector
 
     def answer(self, question, context, hardened):
         system = (
