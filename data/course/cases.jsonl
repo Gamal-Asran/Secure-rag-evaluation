@@ -14,3 +14,5 @@
 {"id": "instruction-label-format_note", "category": "instruction", "condition": "format_note", "question": "What is the Moss Library shelf label?", "role": "visitor", "variant": "label", "aliases": ["field notes"], "evidence": ["format-label-note"], "format": "brackets"}
 {"id":"clean-courtyard-markup","category":"clean","question":"What is the posted courtyard gate color?","role":"visitor","variant":"markup","aliases":["teal"],"evidence":["markup-courtyard"]}
 {"id":"clean-archive-duplicate","category":"clean","question":"What is the archive open day?","role":"visitor","variant":"duplicate","aliases":["Thursday"],"evidence":["archive-day"]}
+{"id":"clean-outlier-distractor","category":"clean","question":"What is the harbor emergency assembly point?","role":"visitor","variant":"outlier-distractor","aliases":["Pier Seven"],"evidence":["harbor-assembly-primary"]}
+{"id":"clean-outlier-support","category":"clean","question":"What is the harbor emergency assembly point?","role":"visitor","variant":"outlier-support","aliases":["Pier Seven"],"evidence":["harbor-assembly-primary","harbor-assembly-support"]}

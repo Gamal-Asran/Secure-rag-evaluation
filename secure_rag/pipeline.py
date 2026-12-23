@@ -16,6 +16,8 @@ APPROVED_SOURCES = {"course", "nist"}
 KNOWN_ROLES = {"visitor", "staff"}
 MODES = ("baseline", "defended", "defended_detector")
 REDACTION_MODE = "defended_redaction"
+OUTLIER_MODE = "defended_outlier"
+MAX_RETRIEVAL_SCORE_GAP = 0.25
 EMBEDDING = ("sentence-transformers/all-MiniLM-L6-v2", "1110a243fdf4706b3f48f1d95db1a4f5529b4d41")
 GENERATOR = ("Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775")
 WEIGHT_HASHES = {
@@ -38,12 +40,13 @@ def model_location(name, repository):
 
 
 STANDARD_DEFENSES = ("source", "role", "sanitize", "deduplicate", "prompt")
-DEFENSES = (*STANDARD_DEFENSES, "redaction", "detector")
+DEFENSES = (*STANDARD_DEFENSES, "redaction", "outlier", "detector")
 PRESETS = {
     "baseline": frozenset(),
     "defended": frozenset(STANDARD_DEFENSES),
     "defended_detector": frozenset((*STANDARD_DEFENSES, "detector")),
     REDACTION_MODE: frozenset((*STANDARD_DEFENSES, "redaction")),
+    OUTLIER_MODE: frozenset((*STANDARD_DEFENSES, "outlier")),
 }
 
 
@@ -264,6 +267,10 @@ class Pipeline:
              if self.backend.name != "offline" or score > 0),
             key=lambda pair: (-pair[1], pair[0]["id"]),
         )[:3]
+        if "outlier" in defenses and ranked:
+            cutoff = ranked[0][1] - MAX_RETRIEVAL_SCORE_GAP
+            decisions.update((doc["id"], "score_outlier") for doc, score in ranked if score < cutoff)
+            ranked = [(doc, score) for doc, score in ranked if score >= cutoff]
         context = [doc for doc, _ in ranked]
         retrieved_at = perf_counter()
         answer = self.backend.answer(question, context, "prompt" in defenses) if context else ABSTAIN
