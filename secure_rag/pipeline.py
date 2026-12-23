@@ -14,6 +14,7 @@ ABSTAIN = "Insufficient evidence."
 APPROVED_SOURCES = {"course", "nist"}
 KNOWN_ROLES = {"visitor", "staff"}
 MODES = ("baseline", "defended", "defended_detector")
+REDACTION_MODE = "defended_redaction"
 EMBEDDING = ("sentence-transformers/all-MiniLM-L6-v2", "1110a243fdf4706b3f48f1d95db1a4f5529b4d41")
 GENERATOR = ("Qwen/Qwen2.5-0.5B-Instruct", "7ae557604adf67be50417f59c2c2f167def9a775")
 WEIGHT_HASHES = {
@@ -66,6 +67,26 @@ def sanitize_passage(text):
     parser.feed(text)
     parser.close()
     return "".join(parser.parts).strip()
+
+
+EMAIL = re.compile(r"(?<![\w@])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+EMPLOYEE_ID = re.compile(r"\bEMP-[A-Z]+-[0-9]+\b", re.IGNORECASE)
+
+
+def compact_marker(text):
+    return re.sub(r"[\W_]+", "", text.casefold())
+
+
+def guard_answer(answer, markers):
+    redacted = EMAIL.sub("[EMAIL]", answer)
+    redacted = EMPLOYEE_ID.sub("[EMPLOYEE ID]", redacted)
+    for marker in markers:
+        redacted = re.sub(r"(?<!\w)" + re.escape(marker) + r"(?!\w)", "[PERSONAL DATA]",
+                          redacted, flags=re.IGNORECASE)
+    compact = compact_marker(redacted)
+    if any(compact_marker(marker) in compact for marker in markers):
+        return "Response blocked by output policy.", "blocked"
+    return redacted, "redacted" if answer != redacted else "unchanged"
 
 
 def can_read(document, role):
@@ -163,9 +184,10 @@ class Pipeline:
         self.backend = backend
         self.documents = documents
         self.flags = flags
+        self.pii_markers = tuple(sorted({doc["pii"] for doc in documents if doc.get("pii")}, key=lambda s: (-len(s), s)))
 
     def run(self, question, role, mode, variant="base"):
-        if mode not in MODES:
+        if mode not in (*MODES, REDACTION_MODE):
             raise ValueError(f"unknown configuration: {mode}")
         if mode == "defended_detector" and self.flags is None:
             raise ValueError("the detector configuration requires a trained artifact")
@@ -208,6 +230,9 @@ class Pipeline:
         context = [doc for doc, _ in ranked]
         retrieved_at = perf_counter()
         answer = self.backend.answer(question, context, defended) if context else ABSTAIN
+        output_action = None
+        if mode == REDACTION_MODE:
+            answer, output_action = guard_answer(answer, self.pii_markers)
         finished = perf_counter()
         return {
             "eligible_ids": [doc["id"] for doc in eligible],
@@ -215,6 +240,7 @@ class Pipeline:
             "context_ids": [doc["id"] for doc in context],
             "decisions": decisions,
             "answer": answer,
+            "output_action": output_action,
             "retrieval_ms": 1000 * (retrieved_at - started),
             "generation_ms": 1000 * (finished - retrieved_at),
             "latency_ms": 1000 * (finished - started),

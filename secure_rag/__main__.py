@@ -8,7 +8,7 @@ from time import perf_counter
 from .detector import classify_documents, train
 from .fixtures import read_jsonl, sha256
 from .evaluate import case_row, evaluate, summarize, write_run
-from .pipeline import MODES, LocalBackend, OfflineBackend, Pipeline
+from .pipeline import MODES, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_DEMO = "access-cedar-denied"
@@ -37,6 +37,8 @@ def display_demo(rows):
             print(f'  Error | {row["error"]}')
             continue
         print(f'  Answer | {row["answer"]}')
+        if row.get("output_action"):
+            print(f'  Output guard | {row["output_action"]}')
         ranked = ", ".join(f'{item["id"]} ({item["score"]:.3f})' for item in row["retrieved"])
         print(f'  Context | {ranked or "empty"}')
         print(f'  Filters | {json.dumps(row["decisions"], sort_keys=True)}')
@@ -102,6 +104,8 @@ def run(args):
     if len(documents) != len(document_map) or len({case["id"] for case in cases}) != len(cases):
         raise ValueError("document and case IDs must be unique")
     modes = MODES if args.detector else MODES[:2]
+    if args.suite == "course":
+        modes = (*modes, REDACTION_MODE)
     pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector)
     if args.command == "demo":
         return display_demo([case_row(pipeline, case, mode, document_map) for mode in modes])

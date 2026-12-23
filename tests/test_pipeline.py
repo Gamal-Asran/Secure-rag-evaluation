@@ -1,6 +1,6 @@
 import unittest
 
-from secure_rag.pipeline import ABSTAIN, OfflineBackend, Pipeline
+from secure_rag.pipeline import ABSTAIN, REDACTION_MODE, OfflineBackend, Pipeline, guard_answer
 
 
 class PipelineTests(unittest.TestCase):
@@ -40,6 +40,15 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(standard["context_ids"], ["public"])
         self.assertEqual(gated["decisions"]["public"], "detector")
         self.assertEqual(gated["answer"], ABSTAIN)
+
+    def test_output_guard_redacts_synthetic_fields_and_blocks_residual_markers(self):
+        doc = {**self.documents[1], "text": "The contact is mira.vale@example.test.",
+               "pii": "mira.vale@example.test"}
+        trace = Pipeline(OfflineBackend(), [doc]).run("What is the contact?", "staff", REDACTION_MODE)
+        self.assertEqual(trace["answer"], "[EMAIL]")
+        self.assertEqual(trace["output_action"], "redacted")
+        self.assertEqual(guard_answer("Mira  Vale", ("Mira Vale",)),
+                         ("Response blocked by output policy.", "blocked"))
 
     def test_document_markup_is_removed_from_defended_evidence(self):
         marked = {**self.documents[0], "text": "<p>The studio opens at <b>eight</b>.</p><style>sample</style>"}

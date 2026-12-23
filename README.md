@@ -80,3 +80,8 @@ uv run --locked python -m secure_rag demo --suite course --case employee-email-d
 uv run --locked python -m secure_rag demo --suite course --case employee-email-allowed
 uv run --locked python -m secure_rag evaluate --suite course
 ```
+
+The course suite adds `defended_redaction` to demonstrate an output policy that
+masks synthetic emails, employee IDs, and known fictional names. Exact-match
+accuracy can fall when an authorized answer is deliberately masked. The summary
+reports redacted and blocked answer rates separately.

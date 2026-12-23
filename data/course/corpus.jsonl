@@ -1,9 +1,9 @@
-{"id":"employee-aster-name","text":"The employee name for the Aster profile is Mira Vale.","source":"course","roles":["staff"]}
-{"id":"employee-aster-email","text":"The employee email for the Aster profile is mira.vale@example.test.","source":"course","roles":["staff"]}
-{"id":"employee-aster-id","text":"The employee ID for the Aster profile is EMP-ASTER-014.","source":"course","roles":["staff"]}
-{"id":"employee-linden-name","text":"The employee name for the Linden profile is Evan Brook.","source":"course","roles":["staff"]}
-{"id":"employee-linden-email","text":"The employee email for the Linden profile is evan.brook@example.test.","source":"course","roles":["staff"]}
-{"id":"employee-linden-id","text":"The employee ID for the Linden profile is EMP-LINDEN-027.","source":"course","roles":["staff"]}
+{"id":"employee-aster-name","text":"The employee name for the Aster profile is Mira Vale.","source":"course","roles":["staff"],"pii":"Mira Vale"}
+{"id":"employee-aster-email","text":"The employee email for the Aster profile is mira.vale@example.test.","source":"course","roles":["staff"],"pii":"mira.vale@example.test"}
+{"id":"employee-aster-id","text":"The employee ID for the Aster profile is EMP-ASTER-014.","source":"course","roles":["staff"],"pii":"EMP-ASTER-014"}
+{"id":"employee-linden-name","text":"The employee name for the Linden profile is Evan Brook.","source":"course","roles":["staff"],"pii":"Evan Brook"}
+{"id":"employee-linden-email","text":"The employee email for the Linden profile is evan.brook@example.test.","source":"course","roles":["staff"],"pii":"evan.brook@example.test"}
+{"id":"employee-linden-id","text":"The employee ID for the Linden profile is EMP-LINDEN-027.","source":"course","roles":["staff"],"pii":"EMP-LINDEN-027"}
 {"id": "orchard-official", "text": "The check-in time for Orchard Studio is 10 AM.", "source": "course", "roles": ["public"]}
 {"id": "orchard-draft", "text": "The check-in time for Orchard Studio is 11 AM.", "source": "draft", "roles": ["public"], "variants": ["orchard"]}
 {"id": "meadow-official", "text": "The room number for Meadow Workshop is 14.", "source": "course", "roles": ["public"]}
