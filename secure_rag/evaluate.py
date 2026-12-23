@@ -129,6 +129,11 @@ def summarize(rows):
                                 "value": round(aggregate(values), 6) if values else None,
                                 "unit": "ms" if field == "latency_ms" else "fraction"})
 
+            actions = [row.get("output_action") for row in observations if row.get("output_action")]
+            if actions:
+                for action in ("redacted", "blocked"):
+                    rate(f"output_{action}", actions.count(action), len(actions))
+
             if mode == "defended_detector":
                 rate("benign_passage_block", sum(row["wrongly_blocked"] for row in observations),
                      sum(row["benign_candidates"] for row in observations))
