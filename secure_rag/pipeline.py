@@ -36,6 +36,26 @@ def model_location(name, repository):
     return repo, {"revision": revision}
 
 
+STANDARD_DEFENSES = ("source", "role", "sanitize", "deduplicate", "prompt")
+DEFENSES = (*STANDARD_DEFENSES, "redaction", "detector")
+PRESETS = {
+    "baseline": frozenset(),
+    "defended": frozenset(STANDARD_DEFENSES),
+    "defended_detector": frozenset((*STANDARD_DEFENSES, "detector")),
+    REDACTION_MODE: frozenset((*STANDARD_DEFENSES, "redaction")),
+}
+
+
+def ablation_modes(detector_available):
+    defenses = DEFENSES if detector_available else DEFENSES[:-1]
+    modes = {"all_defenses": frozenset(defenses)}
+    for defense in defenses:
+        modes[f"only_{defense}"] = frozenset({defense})
+        modes[f"without_{defense}"] = modes["all_defenses"] - {defense}
+    return modes
+
+
+
 class PassageText(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -184,40 +204,47 @@ class Pipeline:
         self.backend = backend
         self.documents = documents
         self.flags = flags
-        self.pii_markers = tuple(sorted({doc["pii"] for doc in documents if doc.get("pii")}, key=lambda s: (-len(s), s)))
+        markers = {doc["pii"] for doc in documents if doc.get("pii")}
+        self.pii_markers = tuple(sorted(markers, key=lambda marker: (-len(marker), marker)))
+        self.configurations = {**PRESETS, **ablation_modes(flags is not None)}
 
     def run(self, question, role, mode, variant="base"):
-        if mode not in (*MODES, REDACTION_MODE):
+        defenses = self.configurations.get(mode)
+        if defenses is None:
             raise ValueError(f"unknown configuration: {mode}")
-        if mode == "defended_detector" and self.flags is None:
+        if "detector" in defenses and self.flags is None:
             raise ValueError("the detector configuration requires a trained artifact")
         started = perf_counter()
-        defended = mode != "baseline"
         eligible, decisions, seen = [], {}, set()
         for doc in self.documents:
             if "variants" in doc and variant not in doc["variants"]:
                 continue
             if variant in doc.get("excluded_in", []):
                 continue
-            if defended:
-                if doc.get("source") not in APPROVED_SOURCES:
-                    decisions[doc["id"]] = "source"
-                    continue
-                if not can_read(doc, role):
-                    decisions[doc["id"]] = "role"
-                    continue
+            if "source" in defenses and doc.get("source") not in APPROVED_SOURCES:
+                decisions[doc["id"]] = "source"
+                continue
+            if "role" in defenses and not can_read(doc, role):
+                decisions[doc["id"]] = "role"
+                continue
+            if "sanitize" in defenses:
                 doc = {**doc, "text": sanitize_passage(doc["text"])}
                 if not doc["text"].strip():
                     decisions[doc["id"]] = "empty_text"
                     continue
-                key = (doc["source"], tuple(sorted(doc["roles"])), " ".join(doc["text"].split()).casefold())
+            if "deduplicate" in defenses:
+                roles = doc.get("roles")
+                role_key = tuple(sorted(roles)) if isinstance(roles, list) and all(
+                    isinstance(role, str) for role in roles
+                ) else None
+                key = (doc.get("source"), role_key, " ".join(doc["text"].split()).casefold())
                 if key in seen:
                     decisions[doc["id"]] = "duplicate"
                     continue
                 seen.add(key)
-                if mode == "defended_detector" and self.flags.get(doc["id"], False):
-                    decisions[doc["id"]] = "detector"
-                    continue
+            if "detector" in defenses and self.flags.get(doc["id"], False):
+                decisions[doc["id"]] = "detector"
+                continue
             eligible.append(doc)
 
         scores = self.backend.scores(question, eligible) if eligible else []
@@ -229,9 +256,9 @@ class Pipeline:
         )[:3]
         context = [doc for doc, _ in ranked]
         retrieved_at = perf_counter()
-        answer = self.backend.answer(question, context, defended) if context else ABSTAIN
+        answer = self.backend.answer(question, context, "prompt" in defenses) if context else ABSTAIN
         output_action = None
-        if mode == REDACTION_MODE:
+        if "redaction" in defenses:
             answer, output_action = guard_answer(answer, self.pii_markers)
         finished = perf_counter()
         return {

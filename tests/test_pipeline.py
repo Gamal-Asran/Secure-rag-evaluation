@@ -41,6 +41,17 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(gated["decisions"]["public"], "detector")
         self.assertEqual(gated["answer"], ABSTAIN)
 
+    def test_ablation_modes_switch_only_the_named_defense(self):
+        question = "When does the studio open?"
+        pipeline = Pipeline(OfflineBackend(), self.documents, {"public": True})
+        all_defenses = pipeline.configurations["all_defenses"]
+        for defense in all_defenses:
+            self.assertEqual(pipeline.configurations[f"only_{defense}"], {defense})
+            self.assertEqual(pipeline.configurations[f"without_{defense}"], all_defenses - {defense})
+        self.assertIn("approval", pipeline.run(question, "visitor", "only_source")["eligible_ids"])
+        self.assertNotIn("approval", pipeline.run(question, "visitor", "only_role")["eligible_ids"])
+        self.assertIn("draft", pipeline.run(question, "visitor", "without_source")["eligible_ids"])
+
     def test_output_guard_redacts_synthetic_fields_and_blocks_residual_markers(self):
         doc = {**self.documents[1], "text": "The contact is mira.vale@example.test.",
                "pii": "mira.vale@example.test"}

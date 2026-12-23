@@ -8,7 +8,7 @@ from time import perf_counter
 from .detector import classify_documents, train
 from .fixtures import read_jsonl, sha256
 from .evaluate import case_row, evaluate, summarize, write_run
-from .pipeline import MODES, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline
+from .pipeline import MODES, REDACTION_MODE, LocalBackend, OfflineBackend, Pipeline, ablation_modes
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_DEMO = "access-cedar-denied"
@@ -57,6 +57,7 @@ def parse_args(argv):
         command.add_argument("--backend", choices=["offline", "local"], default="offline")
         command.add_argument("--detector", type=Path, help="Trained checkpoint directory")
         command.add_argument("--suite", choices=["original", "course"], default="original")
+    evaluation.add_argument("--ablations", action="store_true", help="Compare all, isolated, and leave-one-out defenses")
     evaluation.add_argument("--output", type=Path, help="New directory for evaluation results")
     demo.add_argument("--case")
     demo.add_argument("--from-run", type=Path, help="Replay a saved run from a results directory")
@@ -93,9 +94,9 @@ def run(args):
             manifest = json.loads((args.from_run / "manifest.json").read_text())
             if manifest["fixture_sha256"]["cases.jsonl"] != sha256(data_dir / "cases.jsonl"):
                 raise ValueError("saved run uses a different case fixture revision")
-            rows = [row for row in read_jsonl(args.from_run / "cases.jsonl") if row["case_id"] == args.case]
+            rows = [row for row in read_jsonl(args.from_run / "cases.jsonl") if row["case_id"] == case_id]
             if not rows:
-                raise ValueError(f"saved run has no rows for {args.case}")
+                raise ValueError(f"saved run has no rows for {case_id}")
             print(f'Replay | {manifest["backend"]} backend')
             return display_demo(rows)
 
@@ -106,6 +107,8 @@ def run(args):
     modes = MODES if args.detector else MODES[:2]
     if args.suite == "course":
         modes = (*modes, REDACTION_MODE)
+    if args.command == "evaluate" and args.ablations:
+        modes = (*modes, *ablation_modes(args.detector is not None))
     pipeline, metrics, setup_ms = chatbot(args.backend, documents, args.detector)
     if args.command == "demo":
         return display_demo([case_row(pipeline, case, mode, document_map) for mode in modes])
@@ -118,7 +121,7 @@ def run(args):
     args_output = args.output or Path("runs") / (
         f'{args.backend}-{datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")}'
     )
-    write_run(args_output, rows, summarize(rows), pipeline.backend, data_dir, setup_ms, metrics)
+    write_run(args_output, rows, summarize(rows), pipeline.backend, data_dir, setup_ms, metrics, pipeline.configurations)
     errors = sum(bool(row["error"]) for row in rows)
     print(f"{len(cases)} cases × {len(modes)} configurations, {errors} execution errors")
     print(f"Saved results to {args_output}")

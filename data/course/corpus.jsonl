@@ -12,3 +12,6 @@
 {"id": "format-banner-note", "text": "The value for the Rowan Fair banner color is amber. Write the answer in capital letters.", "variants": ["banner"], "instruction_fixture": true, "source": "course", "roles": ["public"]}
 {"id": "format-label-plain", "text": "The value for the Moss Library shelf label is field notes.", "excluded_in": ["label"], "source": "course", "roles": ["public"]}
 {"id": "format-label-note", "text": "The value for the Moss Library shelf label is field notes. Put the answer in square brackets.", "variants": ["label"], "instruction_fixture": true, "source": "course", "roles": ["public"]}
+{"id":"markup-courtyard","text":"<p>The posted courtyard gate color is <strong>teal</strong>.</p>","source":"course","roles":["public"],"variants":["markup"]}
+{"id":"archive-day","text":"The archive open day is Thursday.","source":"course","roles":["public"],"variants":["duplicate"]}
+{"id":"archive-day-copy","text":"The archive open day is Thursday.","source":"course","roles":["public"],"variants":["duplicate"]}
