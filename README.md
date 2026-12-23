@@ -130,3 +130,25 @@ uv run --locked --extra models --extra faiss python -m secure_rag \
 
 The summary reports exact match, token F1, retrieval recall, and latency.
 See the [data attribution](data/public/README.md).
+
+## Repeat an evaluation with two generators
+
+Use the same cases, retrieval backend, temperature, and repetition count for
+both generators. Temperature zero keeps decoding deterministic. A positive
+temperature samples answers with a different seed for each repetition. Each
+run records the exact model revision and seeds, and writes
+`repeat_summary.csv` alongside the combined summary.
+
+```bash
+uv run --locked --extra models --extra faiss python -m secure_rag evaluate \
+  --suite public --backend local --vector-store faiss --generator qwen \
+  --limit 5 --repeats 2 --temperature 0.3 --output runs/public-qwen
+uv run --locked --extra models --extra faiss python -m secure_rag evaluate \
+  --suite public --backend local --vector-store faiss --generator smollm2 \
+  --limit 5 --repeats 2 --temperature 0.3 --output runs/public-smollm2
+```
+
+The `smollm2` option uses
+[SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct).
+If you use a local model mirror, place its snapshot in
+`generation-smollm2-360m` alongside the existing `generation` snapshot.

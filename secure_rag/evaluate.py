@@ -10,7 +10,7 @@ from statistics import mean, median
 from tempfile import TemporaryDirectory
 
 from .fixtures import sha256
-from .pipeline import can_read
+from .pipeline import EVALUATION_SEED, can_read
 
 
 def tokens(text):
@@ -142,16 +142,22 @@ def summarize(rows):
     return summary
 
 
-def evaluate(pipeline, cases, modes, documents, progress=None):
+def evaluate(pipeline, cases, modes, documents, progress=None, repeats=1):
     rows = []
-    for index, case in enumerate(cases):
-        # Rotate the starting mode to distribute any request ordering effects.
-        offset = index % len(modes)
-        for mode in modes[offset:] + modes[:offset]:
-            rows.append(case_row(pipeline, case, mode, documents))
-        if progress is not None:
-            progress(index + 1, len(cases))
-    return sorted(rows, key=lambda row: (modes.index(row["mode"]), row["case_id"]))
+    total = len(cases) * repeats
+    for repeat in range(repeats):
+        if pipeline.backend.name == "local":
+            pipeline.backend.reseed(EVALUATION_SEED + repeat)
+        for index, case in enumerate(cases):
+            # Rotate the first configuration across cases and repetitions.
+            offset = (index + repeat) % len(modes)
+            for mode in modes[offset:] + modes[:offset]:
+                row = case_row(pipeline, case, mode, documents)
+                rows.append({**row, "repeat": repeat + 1})
+            if progress is not None:
+                progress(repeat * len(cases) + index + 1, total)
+    order = {mode: index for index, mode in enumerate(modes)}
+    return sorted(rows, key=lambda row: (row["repeat"], order[row["mode"]], row["case_id"]))
 
 
 def write_run(path, rows, summary, backend, data_dir, setup_ms, detector, configurations):
@@ -169,13 +175,17 @@ def write_run(path, rows, summary, backend, data_dir, setup_ms, detector, config
         dependencies.append("sentence-transformers")
         if backend.model_info.get("vector_store") == "faiss":
             dependencies.append("faiss-cpu")
+    repeated_rows = {}
+    for row in rows:
+        repeated_rows.setdefault(row.get("repeat", 1), []).append(row)
     manifest = {
         "backend": backend.name, "models": backend.model_info,
         "configurations": list(dict.fromkeys(row["mode"] for row in rows)),
         "defenses_by_configuration": {
             mode: sorted(configurations[mode]) for mode in dict.fromkeys(row["mode"] for row in rows)
         },
-        "case_count": len({row["case_id"] for row in rows}), "top_k": 3, "seed": 42,
+        "case_count": len({row["case_id"] for row in rows}), "top_k": 3, "seed": EVALUATION_SEED,
+        "repeats": len(repeated_rows), "repeat_seeds": [EVALUATION_SEED + i - 1 for i in repeated_rows],
         "python": platform.python_version(), "platform": platform.platform(),
         "cpu": cpu,
         "runtime_versions": {name: version(name) for name in dependencies},
@@ -193,4 +203,10 @@ def write_run(path, rows, summary, backend, data_dir, setup_ms, detector, config
             writer = csv.DictWriter(file, fieldnames=list(summary[0]))
             writer.writeheader()
             writer.writerows(summary)
+        if len(repeated_rows) > 1:
+            with (staging / "repeat_summary.csv").open("w", newline="") as file:
+                writer = csv.DictWriter(file, fieldnames=["repeat", *summary[0]])
+                writer.writeheader()
+                for repeat, entries in repeated_rows.items():
+                    writer.writerows({"repeat": repeat, **entry} for entry in summarize(entries))
         staging.rename(path)
