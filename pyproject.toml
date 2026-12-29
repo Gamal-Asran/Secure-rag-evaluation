@@ -2,7 +2,7 @@
 name = "secure-rag-evaluation"
 version = "0.1.0"
 description = "Local defensive RAG course evaluation"
-requires-python = ">=3.11.5,<3.12"
+requires-python = ">=3.11.5,<3.14"
 dependencies = ["numpy>=2.2,<3", "scikit-learn>=1.6,<2"]
 
 [project.optional-dependencies]
@@ -12,15 +12,35 @@ models = [
     "torch>=2.13,<3",
     "transformers>=5.10,<6",
 ]
+# CUDA build of the same stack, plus 4-bit loading for the larger local models.
+gpu = [
+    "accelerate>=1.10,<2",
+    "bitsandbytes>=0.48,<1",
+    "sentence-transformers>=5.1,<6",
+    "torch==2.15.0",
+    "transformers>=5.10,<6",
+]
+# Groq needs only the CPU embedding stack or the gpu extra for retrieval.
+groq = ["groq>=0.30,<2"]
+charts = ["matplotlib>=3.9,<4"]
 notebook = ["ipykernel>=6,<8", "nbconvert>=7,<8"]
 
 [tool.uv]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+conflicts = [[{ extra = "models" }, { extra = "gpu" }]]
 
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", extra = "models" },
+    { index = "pytorch-cu132", extra = "gpu" },
+]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
 explicit = true

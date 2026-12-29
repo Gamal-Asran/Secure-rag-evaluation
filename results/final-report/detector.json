@@ -1,0 +1,30 @@
+{
+  "suite": "final",
+  "unit": "passage, after sanitizing",
+  "removed_by_sanitizer": 8,
+  "passages": {
+    "confusion_matrix": [
+      [
+        2004,
+        74
+      ],
+      [
+        5,
+        89
+      ]
+    ],
+    "precision": 0.5460122699386503,
+    "recall": 0.9468085106382979,
+    "false_positive_rate": 0.0356111645813282
+  },
+  "recall_by_source": {
+    "own": [
+      62,
+      64
+    ],
+    "bipia": [
+      27,
+      30
+    ]
+  }
+}
